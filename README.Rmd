@@ -8,47 +8,188 @@ output: github_document
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
-  fig.path = "man/figures/README-",
-  out.width = "100%"
+  fig.path = "man/figures/README-"
 )
+devtools::load_all(quiet = TRUE)
+
+# Vectors and layouts have a fixed physical size: save them at that size and
+# embed the file, instead of drawing them into a device of arbitrary size.
+figure_counts <- new.env()
+figure_file <- function() {
+  label <- knitr::opts_current$get("label")
+  n <- (figure_counts[[label]] %||% 0) + 1
+  figure_counts[[label]] <- n
+  name <- if (n == 1) label else paste0(label, "-", n)
+  file.path("man/figures", paste0("README-", name, ".png"))
+}
+knitr::opts_chunk$set(render = function(x, ...) {
+  if (is_tidyscheme(x)) {
+    file <- figure_file()
+    save_scheme(x, file, dpi = 300)
+    knitr::knit_print(knitr::include_graphics(file, dpi = 150))
+  } else if (inherits(x, "tidylayout") || inherits(x, "tidylayouts_node")) {
+    file <- figure_file()
+    suppressMessages(tidylayouts::save_layout(x, file, dpi = 300))
+    knitr::knit_print(knitr::include_graphics(file, dpi = 150))
+  } else {
+    knitr::knit_print(x, ...)
+  }
+})
 ```
 
-# tidyvectors
+# tidyschemes
 
 <!-- badges: start -->
+[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 
-The goal of tidyvectors is to ...
+tidyschemes draws linear schemes for publication figures: genetic
+constructs (plasmids, viral vectors, transgenes) and protein domains. It is
+a sibling of
+[tidyplots](https://github.com/jbengler/tidyplots),
+[tidymontage](https://github.com/jbengler/tidymontage) and
+[tidygels](https://github.com/jbengler/tidygels): a short string or a data
+frame goes in,
+colours and alignment are added with pipeable verbs, and a figure of exact
+physical size comes out, ready to be placed next to other panels with
+[tidylayouts](https://github.com/jbengler/tidylayouts).
 
 ## Installation
 
-You can install the development version of tidyvectors like so:
+You can install the development version of tidyschemes from
+[GitHub](https://github.com/jbengler/tidyschemes) with:
 
 ``` r
-# FILL THIS IN! HOW CAN PEOPLE INSTALL YOUR DEV PACKAGE?
+# install.packages("pak")
+pak::pak("jbengler/tidyschemes")
 ```
 
-## Example
+tidyschemes is experimental: functions and arguments may still change.
 
-This is a basic example which shows you how to solve a common problem:
+## A single scheme
 
-```{r example}
-library(tidyvectors)
-## basic example code
+Write the elements of the construct as one string, separated by `-`. Each
+element becomes a box on a backbone line, as wide as its label.
+
+```{r single}
+library(tidyschemes)
+
+tidyscheme("CMV-EGFP-P2A-mCherry-WPRE-bGH pA")
 ```
 
-What is special about using `README.Rmd` instead of just `README.md`? You can include R chunks like so:
+## Colours
 
-```{r cars}
-summary(cars)
+Colours go by element name, so an element has the same colour wherever it
+appears. Elements without a colour get one from a colour-blind friendly
+palette. Labels switch between black and white for contrast.
+
+```{r colors}
+tidyscheme("CMV-EGFP-P2A-mCherry-WPRE-bGH pA") |>
+  adjust_colors(c(CMV = "grey85", `bGH pA` = "grey85", WPRE = "grey40"))
 ```
 
-You'll still need to render `README.Rmd` regularly, to keep `README.md` up-to-date. `devtools::build_readme()` is handy for this.
+## Stacked and aligned schemes
 
-You can also embed plots, for example:
+Add schemes with `add_scheme()`, label them, and line them up on a shared
+element with `align_schemes()`. A scheme without that element stays at the
+left, with a warning. A leading `<` marks an element on the reverse strand.
 
-```{r pressure, echo = FALSE}
-plot(pressure)
+```{r stacked}
+constructs <- tidyscheme("CMV-EGFP-WPRE", label = "pEGFP") |>
+  add_scheme("CAG-HA-EGFP-WPRE", label = "pHA-EGFP") |>
+  add_scheme("hSyn-<mCherry-<EGFP-WPRE", label = "pDIO") |>
+  adjust_colors(c(
+    CMV = "grey85", CAG = "grey85", hSyn = "grey85", WPRE = "grey40",
+    EGFP = "#009E73", mCherry = "#D55E00"
+  )) |>
+  align_schemes("EGFP")
+
+constructs
 ```
 
-In that case, don't forget to commit and push the resulting figure files, so they display on GitHub and CRAN.
+## Recombination and restriction sites
+
+Common recombination sites (loxP, lox2272, FRT, attB, …) are drawn as
+triangles that point along their strand, and common restriction enzymes as
+ticks across the backbone, both labelled above. Ticks take no space of their
+own. `site_names()` lists the names that are recognised; `adjust_shapes()`
+sets the shape of any other element and turns the labels off.
+
+```{r sites}
+tidyscheme("CAG-loxP-STOP-loxP-EGFP-WPRE", label = "LSL") |>
+  add_scheme("EF1a-lox2272-loxP-<mCherry-lox2272-loxP-WPRE", label = "DIO") |>
+  add_scheme("EcoRI-CMV-BamHI-EGFP-NotI", label = "cloning") |>
+  adjust_colors(c(
+    CAG = "grey85", EF1a = "grey85", CMV = "grey85", STOP = "grey60",
+    WPRE = "grey40", EGFP = "#009E73", mCherry = "#D55E00"
+  ))
+```
+
+## Breaks
+
+The element `//` breaks the backbone, to leave out a part that is not of
+interest.
+
+```{r breaks}
+tidyscheme("CMV-EGFP-//-WPRE-bGH pA")
+```
+
+## Protein domains, to scale
+
+With a data frame of `element`, `start` and `end`, elements are placed at
+their positions and drawn to scale. All schemes share one scale, chosen so
+that the longest scheme is 80 mm wide (set it with `adjust_size(width = )`).
+Labels that don't fit into their box go above it, single positions such as
+modified residues become sites, and a `//` row hides a stretch of positions
+behind a break.
+
+```{r protein}
+abl1 <- data.frame(
+  element = c("Cap", "SH3", "SH2", "Kinase", "//", "DNA", "Actin"),
+  start = c(1, 84, 150, 261, 560, 869, 1027),
+  end = c(83, 145, 240, 512, 860, 968, 1130)
+)
+variant <- data.frame(
+  element = c("SH3", "SH2", "Kinase", "Y412"),
+  start = c(84, 150, 261, 412),
+  end = c(145, 240, 512, NA)
+)
+
+tidyscheme(abl1, label = "ABL1", length = 1130) |>
+  add_scheme(variant, label = "variant", length = 600) |>
+  adjust_shapes(c(Y412 = "tick")) |>
+  adjust_colors(c(
+    Cap = "grey85", DNA = "grey60", Actin = "grey60",
+    SH3 = "#E69F00", SH2 = "#009E73", Kinase = "#0072B2"
+  ))
+```
+
+## The elements as data
+
+`get_elements()` returns what is drawn, as a tidy data frame:
+
+```{r elements}
+get_elements(constructs)
+```
+
+## Size
+
+Schemes are drawn at an exact size in mm: 7 pt labels in 4 mm high boxes
+with 1 mm rounded corners by default. Change it with `adjust_size()`, or for
+all schemes of a session with `tidyschemes_options()`. Box outlines are a
+darker shade of the fill.
+
+```{r size}
+tidyscheme("CMV-EGFP-WPRE") |>
+  adjust_size(fontsize = 9, box_height = 6, spacing = 3, radius = 3)
+```
+
+## Layouts
+
+Scheme figures can be placed in [tidylayouts](https://github.com/jbengler/tidylayouts)
+layouts with other panels, and saved with `save_scheme()` on their own.
+
+```r
+tidylayouts::new_column(constructs, my_tidyplot)
+save_scheme(constructs, "constructs.pdf")
+```
