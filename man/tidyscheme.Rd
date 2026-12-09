@@ -4,80 +4,105 @@
 \alias{tidyscheme}
 \title{Start a scheme figure}
 \usage{
-tidyscheme(elements, label = NULL, sep = "-", length = NULL)
+tidyscheme(data = NULL, sep = "-")
 }
 \arguments{
-\item{elements}{The elements of the scheme: a string such as
-\code{"CMV-EGFP-P2A-mCherry-WPRE"}, or a data frame with the columns
-\code{element}, \code{start} and \code{end} (see below).}
+\item{data}{A data frame with one row per element (see below), or \code{NULL}
+for an empty figure.}
 
-\item{label}{A label drawn to the left of the scheme, such as \code{"WT"}.}
-
-\item{sep}{The separator between elements in a string. It is matched
-literally, not as a regular expression.}
-
-\item{length}{For a data frame: the length of the backbone, such as the
-number of residues of the protein. By default the largest \code{end}.}
+\item{sep}{The separator between elements in strings given to
+\code{\link[=add_scheme]{add_scheme()}}. It is matched literally, not as a regular expression.}
 }
 \value{
 A \code{tidyscheme} object.
 }
 \description{
 A scheme is a row of elements on a dark grey backbone line: the parts of
-a genetic construct, or the domains of a protein. Further schemes are
-stacked below with \code{\link[=add_scheme]{add_scheme()}}, coloured with \code{\link[=adjust_colors]{adjust_colors()}} and
-aligned on a shared element with \code{\link[=align_schemes]{align_schemes()}}. The figure is drawn
-when it is printed, saved with \code{\link[=save_scheme]{save_scheme()}} or placed in a
-'tidylayouts' layout.
+a genetic construct, or the domains of a protein. There are two ways to
+build a figure:
 }
-\section{Schemes from a string}{
-
-Elements are separated by \code{sep}; spaces around them are dropped. Elements
-follow each other, boxes are as wide as their labels, and the scheme is
-not drawn to scale. This suits genetic constructs.
-
-An element on the reverse strand is marked with a leading \code{<}, as in
-\code{"CAG-<EGFP-WPRE"}; a leading \code{>} marks the forward strand, which is the
-default. The element \verb{//} breaks the backbone, to leave out a part that
-is not of interest.
-}
-
-\section{Schemes from a data frame}{
-
-With a data frame, elements are placed at their positions and drawn to
-scale, as for protein domains. The data frame has the columns:
+\details{
 \itemize{
-\item \code{element}: names of the elements.
-\item \code{start}, \code{end}: first and last position of each element, such as
-residue numbers, counted from 1. Without \code{end}, or where \code{end} is
-missing, the element is a single position, such as a site.
-\item \code{strand} (optional): \code{"+"} or \code{"-"}.
+\item \strong{Step by step:} start with an empty \code{tidyscheme()}, which shows a
+dashed placeholder line, and add schemes one at a time with
+\code{\link[=add_scheme]{add_scheme()}}, from strings such as \code{"CMV-EGFP-WPRE"} or small data
+frames.
+\item \strong{From a table:} give \code{tidyscheme()} a data frame with one row per
+element and a \code{scheme} column, for example prepared with
+\code{\link[=scheme_table]{scheme_table()}} or read from a file. Extra columns can set the fill,
+shape and label of single elements.
 }
 
-The backbone runs from position 1 to \code{length}. Elements may overlap; later
-rows are drawn on top. A row named \verb{//} hides the positions from \code{start}
-to \code{end} behind a break in the backbone, so long uninteresting stretches
-don't dominate the figure.
+Either way the figure is refined with \code{\link[=adjust_colors]{adjust_colors()}},
+\code{\link[=adjust_shapes]{adjust_shapes()}}, \code{\link[=adjust_size]{adjust_size()}} and \code{\link[=align_schemes]{align_schemes()}}, and drawn when
+it is printed, saved with \code{\link[=save_scheme]{save_scheme()}} or placed in a 'tidylayouts'
+layout.
+}
+\section{Tables of elements}{
+
+A table has one row per element. Columns with other names are ignored, so
+tables can carry their own metadata.
+\itemize{
+\item \code{scheme} (optional): which scheme a row belongs to. Schemes are stacked
+in order of first appearance, or in the order of the levels of a
+factor. Text or factor values are also the schemes' labels; numbers
+only group rows, without labels. Without this column, all rows form one
+scheme.
+\item \code{element}: names of the elements. Colours, shapes and alignment go by
+these names.
+\item \code{start}, \code{end} (optional): first and last position of each element,
+such as residue numbers, counted from 1. With a \code{start} column, the
+schemes are drawn to scale (see below); without it, elements follow
+each other in row order and boxes are as wide as their labels. Where
+\code{end} is missing, the element is a single position, such as a site.
+\item \code{strand} (optional): \code{"+"} (forward) or \code{"-"} (reverse), which turn
+boxes into arrows, or \code{NA} for no direction, the default.
+\item \code{fill} (optional): colour of the element. \code{NA} takes the default
+colour. \code{\link[=adjust_colors]{adjust_colors()}} overrides it.
+\item \code{shape} (optional): \code{"box"}, \code{"triangle"} or \code{"tick"}, see
+\code{\link[=adjust_shapes]{adjust_shapes()}}. \code{NA} takes the default shape. \code{\link[=adjust_shapes]{adjust_shapes()}}
+overrides it.
+\item \code{label} (optional): text drawn for the element, if it should differ from
+its name, such as \code{"SH3 (84-145)"} for \code{SH3}. \code{NA} shows the name.
+\item \code{length} (optional): for schemes drawn to scale, the length of the
+backbone, the same in all rows of a scheme. By default the largest
+\code{end}.
+}
+
+The element \verb{//} breaks the backbone. In a scheme drawn to scale it
+hides the positions from \code{start} to \code{end}, so long uninteresting
+stretches don't dominate the figure.
+}
+
+\section{Schemes drawn to scale}{
 
 All schemes of a figure share one scale, chosen so that the longest
 scheme is as wide as set with \code{\link[=adjust_size]{adjust_size()}} (\code{width}, 80 mm by
-default). Labels that don't fit into their box are drawn above it.
+default). The backbone runs from position 1 to \code{length}. Elements may
+overlap; later rows are drawn on top. Labels that don't fit into their
+box are drawn above it.
 
-A figure holds either schemes from strings or schemes from data frames,
-not both.
+A figure holds either schemes drawn to scale or schemes that are not, not
+both.
 }
 
 \examples{
-tidyscheme("CMV-EGFP-P2A-mCherry-WPRE")
-
-tidyscheme("CMV-EGFP-WPRE", label = "pEGFP") |>
+# step by step
+tidyscheme() |>
+  add_scheme("CMV-EGFP-WPRE", label = "pEGFP") |>
   add_scheme("CMV-mCherry-WPRE", label = "pmCherry")
+
+# from a table
+constructs <- scheme_table(pEGFP = "CMV-EGFP-WPRE", pmCherry = "CMV-mCherry-WPRE")
+tidyscheme(constructs)
 
 # protein domains, to scale
 domains <- data.frame(
+  scheme = "ABL1",
   element = c("SH3", "SH2", "Kinase"),
   start = c(84, 150, 261),
-  end = c(145, 240, 512)
+  end = c(145, 240, 512),
+  length = 1130
 )
-tidyscheme(domains, label = "ABL1", length = 1130)
+tidyscheme(domains)
 }

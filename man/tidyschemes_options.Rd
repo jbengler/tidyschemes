@@ -14,6 +14,7 @@ tidyschemes_options(
   gap = NULL,
   radius = NULL,
   break_width = NULL,
+  tip = NULL,
   width = NULL
 )
 }
@@ -41,8 +42,10 @@ corners. At most half the box height, which gives pill-shaped boxes.}
 
 \item{break_width}{Width of a break (\verb{//}) in the backbone.}
 
-\item{width}{Width of the longest scheme drawn to scale (from a data
-frame).}
+\item{tip}{Length of the pointed end of arrows (boxes with a strand), by
+default 40\% of \code{box_height}. \code{0} gives flat ends.}
+
+\item{width}{Width of the longest scheme drawn to scale.}
 }
 \value{
 The previous options, invisibly.

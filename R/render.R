@@ -14,6 +14,9 @@ margin_mm <- 1
 pt_to_mm <- 25.4 / 72.27
 
 scheme_gtable <- function(figure, call = rlang::caller_env()) {
+  if (n_schemes(figure) == 0) {
+    return(placeholder_gtable(scheme_style(figure)))
+  }
   lay <- scheme_layout(figure, call = call)
   st <- lay$style
   gp_text <- grid::gpar(fontsize = st$fontsize)
@@ -57,12 +60,13 @@ scheme_gtable <- function(figure, call = rlang::caller_env()) {
     box <- e[e$shape == "box", ]
     inside <- box[!box$label_above, ]
     text <- grid::textGrob(
-      inside$element, x = mm((inside$xmin + inside$xmax) / 2), y = 0.5,
+      inside$label, x = mm(label_x(inside)), y = 0.5,
       gp = grid::gpar(fontsize = st$fontsize, col = inside$text_color)
     )
     gt <- gtable::gtable_add_grob(
       gt, grid::gTree(children = grid::gList(
-        backbone, box_grobs(box, st), triangle_grobs(e[e$shape == "triangle", ], lay$sizes),
+        backbone, box_grobs(box[box$tip == 0, ], st), arrow_grobs(box[box$tip > 0, ], st),
+        triangle_grobs(e[e$shape == "triangle", ], lay$sizes),
         tick_grobs(e[e$shape == "tick", ], lay$sizes), text,
         break_grobs(e[e$shape == "break", ], st)
       )),
@@ -71,7 +75,7 @@ scheme_gtable <- function(figure, call = rlang::caller_env()) {
     if (has_sites[i]) {
       s <- e[e$label_above, ]
       gt <- gtable::gtable_add_grob(
-        gt, grid::textGrob(s$element, x = mm((s$xmin + s$xmax) / 2), y = mm(0.6),
+        gt, grid::textGrob(s$label, x = mm((s$xmin + s$xmax) / 2), y = mm(0.6),
                            vjust = 0, gp = gp_text),
         t = site_rows[i], l = 2, name = paste0("sites-", i), clip = "off"
       )
@@ -85,6 +89,74 @@ scheme_gtable <- function(figure, call = rlang::caller_env()) {
     }
   }
   gt
+}
+
+# An empty figure: a light, dashed line where the first scheme will go, as
+# wide as a scheme drawn to scale and as tall as one scheme.
+placeholder_col <- "grey70"
+
+placeholder_gtable <- function(st) {
+  gt <- gtable::gtable(
+    widths = grid::unit(c(0, st$width), "mm"),
+    heights = grid::unit(c(margin_mm, st$box_height, margin_mm), "mm"),
+    name = "tidyscheme"
+  )
+  line <- grid::segmentsGrob(
+    x0 = 0, x1 = 1, y0 = 0.5, y1 = 0.5,
+    gp = grid::gpar(col = placeholder_col, lwd = line_lwd, lty = "22", lineend = "butt")
+  )
+  gtable::gtable_add_grob(gt, line, t = 2, l = 2, name = "panel-1", clip = "off")
+}
+
+# Labels inside boxes sit in the middle of the box, without an arrow's tip.
+label_x <- function(e) {
+  left <- e$xmin + ifelse(!is.na(e$strand) & e$strand == "-", e$tip, 0)
+  right <- e$xmax - ifelse(!is.na(e$strand) & e$strand == "+", e$tip, 0)
+  (left + right) / 2
+}
+
+# Arrows of one scheme: boxes with a pointed end along their strand. The
+# back corners are rounded like boxes; the tip is sharp.
+arrow_grobs <- function(e, st) {
+  if (nrow(e) == 0) {
+    return(grid::nullGrob())
+  }
+  x <- y <- numeric(0)
+  id <- integer(0)
+  for (j in seq_len(nrow(e))) {
+    p <- arrow_outline(e$width[j], st$box_height, e$tip[j], st$radius)
+    # drawn pointing right from 0; mirror for the reverse strand
+    px <- if (e$strand[j] == "-") e$xmax[j] - p$x else e$xmin[j] + p$x
+    x <- c(x, px)
+    y <- c(y, p$y)
+    id <- c(id, rep(j, length(px)))
+  }
+  grid::polygonGrob(
+    x = grid::unit(x, "mm"), y = grid::unit(0.5, "npc") + grid::unit(y, "mm"), id = id,
+    gp = grid::gpar(fill = e$fill, col = e$stroke, lwd = box_lwd, linejoin = "round")
+  )
+}
+
+# Outline of an arrow pointing right, from x = 0 to `width`, centred on
+# y = 0: rounded back corners, straight sides, and a tip of length `tip`.
+arrow_outline <- function(width, height, tip, radius) {
+  h <- height / 2
+  body <- width - tip
+  r <- min(radius, h, body / 2)
+  if (r > 0) {
+    a <- seq(pi / 2, pi, length.out = 7) # top-left corner, top to left
+    top_left <- list(x = r + r * cos(a), y = h - r + r * sin(a))
+    b <- seq(pi, 3 * pi / 2, length.out = 7) # bottom-left corner, left to bottom
+    bottom_left <- list(x = r + r * cos(b), y = -h + r + r * sin(b))
+  } else {
+    top_left <- list(x = 0, y = h)
+    bottom_left <- list(x = 0, y = -h)
+  }
+  # clockwise: top of the body, tip, bottom of the body, then the back
+  list(
+    x = c(body, width, body, rev(bottom_left$x), rev(top_left$x)),
+    y = c(h, 0, -h, rev(bottom_left$y), rev(top_left$y))
+  )
 }
 
 # Boxes of one scheme, with rounded corners. The radius is at most half the
@@ -109,7 +181,7 @@ box_grobs <- function(e, st) {
 }
 
 # Triangles of one scheme, centred on the backbone, pointing right on the
-# forward strand and left on the reverse strand.
+# forward strand (and without a strand) and left on the reverse strand.
 triangle_grobs <- function(e, sz) {
   if (nrow(e) == 0) {
     return(grid::nullGrob())
@@ -117,8 +189,9 @@ triangle_grobs <- function(e, sz) {
   h <- sz$triangle_height / 2
   x <- y <- numeric(0)
   for (j in seq_len(nrow(e))) {
-    back <- if (e$strand[j] == "-") e$xmax[j] else e$xmin[j]
-    tip <- if (e$strand[j] == "-") e$xmin[j] else e$xmax[j]
+    reverse <- identical(e$strand[j], "-")
+    back <- if (reverse) e$xmax[j] else e$xmin[j]
+    tip <- if (reverse) e$xmin[j] else e$xmax[j]
     x <- c(x, back, back, tip)
     y <- c(y, -h, h, 0)
   }
@@ -187,10 +260,17 @@ gtable_size <- function(gt) {
 #' @returns The figure, invisibly.
 #' @examples
 #' file <- tempfile(fileext = ".pdf")
-#' tidyscheme("CMV-EGFP-WPRE") |> save_scheme(file)
+#' tidyscheme() |>
+#'   add_scheme("CMV-EGFP-WPRE") |> save_scheme(file)
 #' @export
 save_scheme <- function(figure, filename, dpi = 300) {
   check_tidyscheme(figure)
+  if (n_schemes(figure) == 0) {
+    cli::cli_warn(c(
+      "{.arg figure} has no schemes; saving its placeholder line.",
+      "i" = "Add schemes with {.fn add_scheme}."
+    ))
+  }
   save_gtable(scheme_gtable(figure), filename, dpi)
   invisible(figure)
 }

@@ -4,7 +4,14 @@
 \alias{adjust_shapes}
 \title{Adjust the shapes of elements}
 \usage{
-adjust_shapes(figure, shapes = NULL, scheme = NULL, site_labels = NULL, ...)
+adjust_shapes(
+  figure,
+  shapes = NULL,
+  scheme = NULL,
+  site_labels = NULL,
+  arrows = NULL,
+  ...
+)
 }
 \arguments{
 \item{figure}{A \code{\link[=tidyscheme]{tidyscheme()}}.}
@@ -18,6 +25,9 @@ schemes, including schemes added later.}
 \item{site_labels}{\code{TRUE} to label triangles and ticks above the
 backbone, \code{FALSE} to leave them unlabelled.}
 
+\item{arrows}{\code{TRUE} to draw boxes with a strand as arrows, \code{FALSE} to
+draw all boxes plain. The strand is kept either way.}
+
 \item{...}{Not used; an error if anything is given.}
 }
 \value{
@@ -29,11 +39,13 @@ Elements are drawn in one of three shapes:
 \details{
 \itemize{
 \item \code{"box"}: a rounded box with the label inside, for promoters, coding
-sequences, tags and other parts. The default.
+sequences, tags and other parts. The default. A box with a strand (a
+leading \code{>} or \code{<} in the scheme) is drawn as an arrow pointing along
+it, so the direction of coding sequences can be read from the figure.
 \item \code{"triangle"}: a small triangle on the backbone, for recombination sites
-such as loxP or FRT. It points right on the forward strand and left on
-the reverse strand (a leading \code{<} in the scheme), so excision and
-inversion designs can be read from the figure.
+such as loxP or FRT. It points left on the reverse strand (a leading
+\code{<}) and right otherwise, so excision and inversion designs can be read
+from the figure.
 \item \code{"tick"}: a vertical line across the backbone, for restriction sites.
 It takes no space of its own: it sits in the gap between its
 neighbours, and runs of ticks spread out only as far as their labels
@@ -53,11 +65,14 @@ boxes; ticks are drawn in the colour of the backbone unless coloured with
 \code{\link[=adjust_colors]{adjust_colors()}}.
 }
 \examples{
-tidyscheme("CAG-loxP-STOP-loxP-EGFP-WPRE")
+tidyscheme() |>
+  add_scheme("CAG-loxP-STOP-loxP->EGFP-WPRE")
 
-tidyscheme("EcoRI-CMV-BamHI-EGFP-NotI-WPRE") |>
+tidyscheme() |>
+  add_scheme("EcoRI-CMV-BamHI-EGFP-NotI-WPRE") |>
   adjust_shapes(site_labels = FALSE)
 
-tidyscheme("EF1a-rox-STOP-rox-EGFP") |>
+tidyscheme() |>
+  add_scheme("EF1a-rox-STOP-rox-EGFP") |>
   adjust_shapes(c(rox = "triangle"))
 }

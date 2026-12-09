@@ -10,24 +10,43 @@ add_scheme(figure, elements, label = NULL, sep = NULL, length = NULL)
 \item{figure}{A \code{\link[=tidyscheme]{tidyscheme()}}.}
 
 \item{elements}{The elements of the scheme: a string such as
-\code{"CMV-EGFP-P2A-mCherry-WPRE"}, or a data frame with the columns
-\code{element}, \code{start} and \code{end} (see below).}
+\code{"CMV-EGFP-P2A-mCherry-WPRE"}, or a data frame with one row per element,
+with the columns described in \code{\link[=tidyscheme]{tidyscheme()}}.
+
+In a string, elements are separated by \code{sep}, and spaces around them
+are dropped. A leading \code{>} marks an element on the forward strand and a
+leading \code{<} one on the reverse strand, as in \code{"CAG->Cre-<EGFP-WPRE"}:
+their boxes become arrows pointing along the strand. Elements without a
+mark have no direction and stay plain boxes. The element \verb{//} breaks
+the backbone.}
 
 \item{label}{A label drawn to the left of the scheme, such as \code{"WT"}.}
 
-\item{sep}{The separator between elements. By default the one given to
-\code{\link[=tidyscheme]{tidyscheme()}}.}
+\item{sep}{The separator between elements in a string. By default the
+one given to \code{\link[=tidyscheme]{tidyscheme()}}.}
 
-\item{length}{For a data frame: the length of the backbone, such as the
-number of residues of the protein. By default the largest \code{end}.}
+\item{length}{For schemes drawn to scale: the length of the backbone,
+such as the number of residues of the protein. By default the largest
+\code{end}.}
 }
 \value{
 The figure with the new scheme at the bottom.
 }
 \description{
-Add a scheme below the others
+Adds one scheme at the bottom of the figure. Start with an empty
+\code{\link[=tidyscheme]{tidyscheme()}} and add schemes one at a time.
 }
 \examples{
-tidyscheme("CAG-EGFP-WPRE", label = "Cre-off") |>
+tidyscheme() |>
+  add_scheme("CAG-EGFP-WPRE", label = "Cre-off") |>
   add_scheme("CAG-<EGFP-WPRE", label = "Cre-on")
+
+# protein domains, to scale
+domains <- data.frame(
+  element = c("SH3", "SH2", "Kinase"),
+  start = c(84, 150, 261),
+  end = c(145, 240, 512)
+)
+tidyscheme() |>
+  add_scheme(domains, label = "ABL1", length = 1130)
 }

@@ -1,5 +1,5 @@
 test_that("colours go by element name across schemes", {
-  v <- tidyscheme("CMV-EGFP-WPRE") |>
+  v <- tidyscheme() |> add_scheme("CMV-EGFP-WPRE") |>
     add_scheme("CAG-EGFP-EGFP") |>
     adjust_colors(c(EGFP = "#009E73"))
   e <- get_elements(v)
@@ -7,7 +7,7 @@ test_that("colours go by element name across schemes", {
 })
 
 test_that("default colours are shared by name and skip coloured elements", {
-  v <- tidyscheme("A-B-C") |> add_scheme("C-A") |> adjust_colors(c(A = "grey80"))
+  v <- tidyscheme() |> add_scheme("A-B-C") |> add_scheme("C-A") |> adjust_colors(c(A = "grey80"))
   e <- get_elements(v)
   expect_equal(e$fill[e$element == "B"], "#0072B2")
   expect_equal(unique(e$fill[e$element == "C"]), "#56B4E9")
@@ -15,12 +15,12 @@ test_that("default colours are shared by name and skip coloured elements", {
 })
 
 test_that("many elements still get distinct default colours", {
-  e <- get_elements(tidyscheme(paste(LETTERS[1:10], collapse = "-")))
+  e <- get_elements(tidyscheme() |> add_scheme(paste(LETTERS[1:10], collapse = "-")))
   expect_equal(length(unique(e$fill)), 10)
 })
 
 test_that("colours can be limited to schemes and add up", {
-  v <- tidyscheme("A-B", label = "x") |>
+  v <- tidyscheme() |> add_scheme("A-B", label = "x") |>
     add_scheme("A-B", label = "y") |>
     adjust_colors(c(A = "red", B = "blue")) |>
     adjust_colors(c(A = "black"), scheme = "y")
@@ -31,7 +31,7 @@ test_that("colours can be limited to schemes and add up", {
 })
 
 test_that("adjust_colors() checks its input", {
-  v <- tidyscheme("A-B")
+  v <- tidyscheme() |> add_scheme("A-B")
   expect_error(adjust_colors(v, "red"), "named")
   expect_error(adjust_colors(v, c(A = "notacolour")), "invalid")
   expect_error(adjust_colors(v, c(A = "red", A = "blue")), "more than once")
@@ -42,7 +42,7 @@ test_that("adjust_colors() checks its input", {
 })
 
 test_that("outlines are a darker shade of the fill", {
-  e <- get_elements(tidyscheme("A-B") |> adjust_colors(c(A = "#009E73", B = "white")))
+  e <- get_elements(tidyscheme() |> add_scheme("A-B") |> adjust_colors(c(A = "#009E73", B = "white")))
   expect_equal(e$stroke, c("#005F45", "#999999"))
   expect_equal(tidyschemes:::darken(c("#FF000080", "red")), c("#99000080", "#990000"))
 })
@@ -53,7 +53,7 @@ test_that("label colour contrasts with the box", {
 })
 
 test_that("schemes align on the centre of an element", {
-  v <- tidyscheme("CMV-EGFP-WPRE") |>
+  v <- tidyscheme() |> add_scheme("CMV-EGFP-WPRE") |>
     add_scheme("CAG-HA-tag-EGFP-WPRE") |>
     align_schemes("EGFP")
   e <- get_elements(v)
@@ -64,7 +64,7 @@ test_that("schemes align on the centre of an element", {
 })
 
 test_that("alignment can use a later occurrence", {
-  v <- tidyscheme("A-X-B-X") |>
+  v <- tidyscheme() |> add_scheme("A-X-B-X") |>
     add_scheme("X-C-X") |>
     align_schemes("X", occurrence = 2)
   e <- get_elements(v)
@@ -75,7 +75,7 @@ test_that("alignment can use a later occurrence", {
 })
 
 test_that("schemes without the element warn and stay at the left", {
-  v <- tidyscheme("CMV-EGFP-WPRE", label = "a") |>
+  v <- tidyscheme() |> add_scheme("CMV-EGFP-WPRE", label = "a") |>
     add_scheme("CAG-HA-EGFP", label = "b") |>
     add_scheme("EF1a-Cre", label = "c") |>
     align_schemes("EGFP")
@@ -86,13 +86,13 @@ test_that("schemes without the element warn and stay at the left", {
 })
 
 test_that("align_schemes() checks its input", {
-  v <- tidyscheme("A")
+  v <- tidyscheme() |> add_scheme("A")
   expect_error(align_schemes(v, 1), "by")
   expect_error(align_schemes(v, "A", occurrence = 0), "occurrence")
 })
 
 test_that("sizes can be adjusted and set as options", {
-  v <- tidyscheme("A-B")
+  v <- tidyscheme() |> add_scheme("A-B")
   expect_error(adjust_size(v, width = 50), "can't be set")
   expect_error(adjust_size(v, box_height = 0), "positive")
   expect_error(adjust_size(v, gap = -1), "non-negative")

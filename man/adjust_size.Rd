@@ -18,16 +18,17 @@ adjust_size(
   gap = NULL,
   radius = NULL,
   break_width = NULL,
+  tip = NULL,
   ...
 )
 }
 \arguments{
 \item{figure}{A \code{\link[=tidyscheme]{tidyscheme()}}.}
 
-\item{width}{For schemes from data frames: the width of the longest
+\item{width}{For schemes drawn to scale: the width of the longest
 scheme's backbone, 80 mm by default. All schemes share the scale that
-follows. Can't be set for schemes from strings, whose width follows from
-their labels.}
+follows. Can't be set for schemes that are not drawn to scale, whose
+width follows from their labels.}
 
 \item{height}{Not supported: the height follows from the schemes. Given
 for consistency with the sibling packages; an error if used.}
@@ -57,22 +58,27 @@ corners. At most half the box height, which gives pill-shaped boxes.}
 
 \item{break_width}{Width of a break (\verb{//}) in the backbone.}
 
+\item{tip}{Length of the pointed end of arrows (boxes with a strand), by
+default 40\% of \code{box_height}. \code{0} gives flat ends.}
+
 \item{...}{Not used; an error if anything is given.}
 }
 \value{
 The figure with the new sizes.
 }
 \description{
-Schemes are drawn at an exact physical size. For schemes from strings it
-follows from the font size, the labels and the settings below. For
-schemes from data frames, which are drawn to scale, \code{width} sets how wide
-the longest scheme is, and the scale follows from it.
+Schemes are drawn at an exact physical size. For schemes that are not
+drawn to scale it follows from the font size, the labels and the settings
+below. For schemes drawn to scale (with \code{start} positions), \code{width} sets
+how wide the longest scheme is, and the scale follows from it.
 }
 \examples{
-tidyscheme("CMV-EGFP-WPRE") |>
+tidyscheme() |>
+  add_scheme("CMV-EGFP-WPRE") |>
   adjust_size(fontsize = 8, box_height = 5)
 
 domains <- data.frame(element = "Kinase", start = 261, end = 512)
-tidyscheme(domains, length = 1130) |>
+tidyscheme() |>
+  add_scheme(domains, length = 1130) |>
   adjust_size(width = 120)
 }

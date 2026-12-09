@@ -25,7 +25,8 @@ for example the coding sequence that all variants share. A scheme without
 this element stays at the left, with a warning.
 }
 \examples{
-tidyscheme("CMV-EGFP-WPRE", label = "short") |>
+tidyscheme() |>
+  add_scheme("CMV-EGFP-WPRE", label = "short") |>
   add_scheme("CAG-HA-EGFP-WPRE", label = "tagged") |>
   align_schemes("EGFP")
 }

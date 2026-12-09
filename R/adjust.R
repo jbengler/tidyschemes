@@ -18,7 +18,8 @@
 #'
 #' @returns The figure with the new colours.
 #' @examples
-#' tidyscheme("CMV-EGFP-P2A-mCherry-WPRE") |>
+#' tidyscheme() |>
+#'   add_scheme("CMV-EGFP-P2A-mCherry-WPRE") |>
 #'   adjust_colors(c(CMV = "grey80", EGFP = "#009E73", mCherry = "#D55E00"))
 #' @export
 adjust_colors <- function(figure, colors, scheme = NULL, ...) {
@@ -74,7 +75,8 @@ is_color <- function(x) {
 #'
 #' @returns The figure with the alignment.
 #' @examples
-#' tidyscheme("CMV-EGFP-WPRE", label = "short") |>
+#' tidyscheme() |>
+#'   add_scheme("CMV-EGFP-WPRE", label = "short") |>
 #'   add_scheme("CAG-HA-EGFP-WPRE", label = "tagged") |>
 #'   align_schemes("EGFP")
 #' @export
@@ -97,16 +99,16 @@ align_schemes <- function(figure, by, occurrence = 1) {
 
 #' Adjust the size of a scheme figure
 #'
-#' Schemes are drawn at an exact physical size. For schemes from strings it
-#' follows from the font size, the labels and the settings below. For
-#' schemes from data frames, which are drawn to scale, `width` sets how wide
-#' the longest scheme is, and the scale follows from it.
+#' Schemes are drawn at an exact physical size. For schemes that are not
+#' drawn to scale it follows from the font size, the labels and the settings
+#' below. For schemes drawn to scale (with `start` positions), `width` sets
+#' how wide the longest scheme is, and the scale follows from it.
 #'
 #' @param figure A [tidyscheme()].
-#' @param width For schemes from data frames: the width of the longest
+#' @param width For schemes drawn to scale: the width of the longest
 #'   scheme's backbone, 80 mm by default. All schemes share the scale that
-#'   follows. Can't be set for schemes from strings, whose width follows from
-#'   their labels.
+#'   follows. Can't be set for schemes that are not drawn to scale, whose
+#'   width follows from their labels.
 #' @param height Not supported: the height follows from the schemes. Given
 #'   for consistency with the sibling packages; an error if used.
 #' @param units Units of the lengths below: `"mm"`, `"cm"` or `"in"`.
@@ -124,21 +126,25 @@ align_schemes <- function(figure, by, occurrence = 1) {
 #' @param radius Radius of the boxes' rounded corners; `0` for square
 #'   corners. At most half the box height, which gives pill-shaped boxes.
 #' @param break_width Width of a break (`//`) in the backbone.
+#' @param tip Length of the pointed end of arrows (boxes with a strand), by
+#'   default 40% of `box_height`. `0` gives flat ends.
 #' @param ... Not used; an error if anything is given.
 #'
 #' @returns The figure with the new sizes.
 #' @examples
-#' tidyscheme("CMV-EGFP-WPRE") |>
+#' tidyscheme() |>
+#'   add_scheme("CMV-EGFP-WPRE") |>
 #'   adjust_size(fontsize = 8, box_height = 5)
 #'
 #' domains <- data.frame(element = "Kinase", start = 261, end = 512)
-#' tidyscheme(domains, length = 1130) |>
+#' tidyscheme() |>
+#'   add_scheme(domains, length = 1130) |>
 #'   adjust_size(width = 120)
 #' @export
 adjust_size <- function(figure, width = NULL, height = NULL, units = c("mm", "cm", "in"),
                         fontsize = NULL, box_height = NULL, padding = NULL, min_width = NULL,
                         spacing = NULL, extend = NULL, gap = NULL, radius = NULL,
-                        break_width = NULL, ...) {
+                        break_width = NULL, tip = NULL, ...) {
   if (!is_tidyscheme(figure)) {
     return(forward_verb("adjust_size", figure, sys.call(), parent.frame()))
   }
@@ -149,11 +155,11 @@ adjust_size <- function(figure, width = NULL, height = NULL, units = c("mm", "cm
       "i" = "It follows from the schemes; change {.arg box_height} or {.arg gap} instead."
     ))
   }
-  if (!is.null(width) && figure$mode != "scaled") {
+  if (!is.null(width) && identical(figure$mode, "label")) {
     cli::cli_abort(c(
-      "The width of schemes from strings can't be set.",
+      "The width of schemes that are not drawn to scale can't be set.",
       "i" = "It follows from the labels; change {.arg fontsize}, {.arg padding} or {.arg spacing} instead.",
-      "i" = "Schemes from data frames are drawn to scale, and their width can be set."
+      "i" = "Schemes with {.field start} positions are drawn to scale, and their width can be set."
     ))
   }
   units <- rlang::arg_match(units)
@@ -164,7 +170,8 @@ adjust_size <- function(figure, width = NULL, height = NULL, units = c("mm", "cm
   }
   lengths <- list(
     width = width, box_height = box_height, padding = padding, min_width = min_width,
-    spacing = spacing, extend = extend, gap = gap, radius = radius, break_width = break_width
+    spacing = spacing, extend = extend, gap = gap, radius = radius, break_width = break_width,
+    tip = tip
   )
   for (nm in names(lengths)) {
     x <- lengths[[nm]]
@@ -175,7 +182,7 @@ adjust_size <- function(figure, width = NULL, height = NULL, units = c("mm", "cm
   figure
 }
 
-zero_ok <- c("padding", "min_width", "spacing", "extend", "gap", "radius")
+zero_ok <- c("padding", "min_width", "spacing", "extend", "gap", "radius", "tip")
 
 #' Set default sizes for scheme figures
 #'
@@ -184,8 +191,7 @@ zero_ok <- c("padding", "min_width", "spacing", "extend", "gap", "radius")
 #' back to the built-in defaults.
 #'
 #' @inheritParams adjust_size
-#' @param width Width of the longest scheme drawn to scale (from a data
-#'   frame).
+#' @param width Width of the longest scheme drawn to scale.
 #'
 #' @returns The previous options, invisibly.
 #' @examples
@@ -194,11 +200,11 @@ zero_ok <- c("padding", "min_width", "spacing", "extend", "gap", "radius")
 #' @export
 tidyschemes_options <- function(fontsize = NULL, box_height = NULL, padding = NULL,
                                 min_width = NULL, spacing = NULL, extend = NULL, gap = NULL,
-                                radius = NULL, break_width = NULL, width = NULL) {
+                                radius = NULL, break_width = NULL, tip = NULL, width = NULL) {
   args <- list(
     fontsize = fontsize, box_height = box_height, padding = padding,
     min_width = min_width, spacing = spacing, extend = extend, gap = gap, radius = radius,
-    break_width = break_width, width = width
+    break_width = break_width, tip = tip, width = width
   )
   for (nm in names(args)) {
     if (!is.null(args[[nm]])) check_length(args[[nm]], nm, zero = nm %in% zero_ok)
@@ -210,18 +216,21 @@ tidyschemes_options <- function(fontsize = NULL, box_height = NULL, padding = NU
 scheme_style <- function(figure) {
   s <- figure$style
   opt <- function(nm, default) s[[nm]] %||% getOption(paste0("tidyschemes.", nm), default)
+  box_height <- opt("box_height", 4)
   list(
     fontsize = opt("fontsize", 7),
-    box_height = opt("box_height", 4),
+    box_height = box_height,
     padding = opt("padding", 1.2),
     min_width = opt("min_width", 5),
     spacing = opt("spacing", 1.5),
     extend = opt("extend", 2.5),
     gap = opt("gap", 2),
     radius = opt("radius", 1),
-    break_width = opt("break_width", 3),
+    break_width = opt("break_width", 1.5),
+    tip = opt("tip", 0.4 * box_height),
     width = opt("width", 80),
-    site_labels = s$site_labels %||% TRUE
+    site_labels = s$site_labels %||% TRUE,
+    arrows = s$arrows %||% TRUE
   )
 }
 

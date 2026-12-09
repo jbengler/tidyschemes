@@ -3,11 +3,13 @@
 #' Elements are drawn in one of three shapes:
 #'
 #' * `"box"`: a rounded box with the label inside, for promoters, coding
-#'   sequences, tags and other parts. The default.
+#'   sequences, tags and other parts. The default. A box with a strand (a
+#'   leading `>` or `<` in the scheme) is drawn as an arrow pointing along
+#'   it, so the direction of coding sequences can be read from the figure.
 #' * `"triangle"`: a small triangle on the backbone, for recombination sites
-#'   such as loxP or FRT. It points right on the forward strand and left on
-#'   the reverse strand (a leading `<` in the scheme), so excision and
-#'   inversion designs can be read from the figure.
+#'   such as loxP or FRT. It points left on the reverse strand (a leading
+#'   `<`) and right otherwise, so excision and inversion designs can be read
+#'   from the figure.
 #' * `"tick"`: a vertical line across the backbone, for restriction sites.
 #'   It takes no space of its own: it sits in the gap between its
 #'   neighbours, and runs of ticks spread out only as far as their labels
@@ -32,19 +34,25 @@
 #'   schemes, including schemes added later.
 #' @param site_labels `TRUE` to label triangles and ticks above the
 #'   backbone, `FALSE` to leave them unlabelled.
+#' @param arrows `TRUE` to draw boxes with a strand as arrows, `FALSE` to
+#'   draw all boxes plain. The strand is kept either way.
 #' @param ... Not used; an error if anything is given.
 #'
 #' @returns The figure with the new shapes.
 #' @examples
-#' tidyscheme("CAG-loxP-STOP-loxP-EGFP-WPRE")
+#' tidyscheme() |>
+#'   add_scheme("CAG-loxP-STOP-loxP->EGFP-WPRE")
 #'
-#' tidyscheme("EcoRI-CMV-BamHI-EGFP-NotI-WPRE") |>
+#' tidyscheme() |>
+#'   add_scheme("EcoRI-CMV-BamHI-EGFP-NotI-WPRE") |>
 #'   adjust_shapes(site_labels = FALSE)
 #'
-#' tidyscheme("EF1a-rox-STOP-rox-EGFP") |>
+#' tidyscheme() |>
+#'   add_scheme("EF1a-rox-STOP-rox-EGFP") |>
 #'   adjust_shapes(c(rox = "triangle"))
 #' @export
-adjust_shapes <- function(figure, shapes = NULL, scheme = NULL, site_labels = NULL, ...) {
+adjust_shapes <- function(figure, shapes = NULL, scheme = NULL, site_labels = NULL,
+                          arrows = NULL, ...) {
   check_tidyscheme(figure)
   rlang::check_dots_empty()
   if (!is.null(shapes)) {
@@ -75,6 +83,12 @@ adjust_shapes <- function(figure, shapes = NULL, scheme = NULL, site_labels = NU
       cli::cli_abort("{.arg site_labels} must be {.code TRUE} or {.code FALSE}.")
     }
     figure$style$site_labels <- site_labels
+  }
+  if (!is.null(arrows)) {
+    if (!rlang::is_bool(arrows)) {
+      cli::cli_abort("{.arg arrows} must be {.code TRUE} or {.code FALSE}.")
+    }
+    figure$style$arrows <- arrows
   }
   figure
 }
@@ -121,13 +135,18 @@ restriction_sites <- c(
   "XmaI", "ZraI"
 )
 
-# Shape of each element: from the site names, then the rules from
+# Shape of each element: from the site names, then the `shape` column of a
+# table, then the rules from
 # adjust_shapes(), applied in the order they were given.
 element_shapes <- function(figure, elements) {
   key <- tolower(elements$element)
   shape <- rep("box", nrow(elements))
   shape[key %in% tolower(recombination_sites)] <- "triangle"
   shape[key %in% tolower(restriction_sites)] <- "tick"
+  if (!is.null(elements$shape_col)) {
+    given <- !is.na(elements$shape_col)
+    shape[given] <- elements$shape_col[given]
+  }
   for (rule in figure$shapes) {
     hit <- elements$element %in% names(rule$shapes)
     if (!is.null(rule$schemes)) hit <- hit & elements$scheme %in% rule$schemes

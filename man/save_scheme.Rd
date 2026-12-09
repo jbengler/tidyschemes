@@ -23,5 +23,6 @@ panels, place it in a 'tidylayouts' layout instead and save the layout.
 }
 \examples{
 file <- tempfile(fileext = ".pdf")
-tidyscheme("CMV-EGFP-WPRE") |> save_scheme(file)
+tidyscheme() |>
+  add_scheme("CMV-EGFP-WPRE") |> save_scheme(file)
 }

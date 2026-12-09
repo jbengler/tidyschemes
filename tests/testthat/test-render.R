@@ -1,5 +1,5 @@
 test_that("the gtable has one panel per scheme, sized in mm", {
-  v <- tidyscheme("A-B", label = "one") |>
+  v <- tidyscheme() |> add_scheme("A-B", label = "one") |>
     add_scheme("C") |>
     adjust_size(box_height = 4, gap = 2)
   gt <- tidyschemes:::scheme_gtable(v)
@@ -12,7 +12,7 @@ test_that("the gtable has one panel per scheme, sized in mm", {
 })
 
 test_that("boxes have rounded corners, capped at half their size", {
-  v <- tidyscheme("A-B")
+  v <- tidyscheme() |> add_scheme("A-B")
   boxes <- function(v) {
     gt <- tidyschemes:::scheme_gtable(v)
     gt$grobs[[which(gt$layout$name == "panel-1")]]$children[[2]]
@@ -28,12 +28,12 @@ test_that("boxes have rounded corners, capped at half their size", {
 })
 
 test_that("without labels the label column has no width", {
-  gt <- tidyschemes:::scheme_gtable(tidyscheme("A-B"))
+  gt <- tidyschemes:::scheme_gtable(tidyscheme() |> add_scheme("A-B"))
   expect_equal(as.numeric(gt$widths)[1], 0)
 })
 
 test_that("vectors print and save at their size", {
-  v <- tidyscheme("CMV-EGFP-WPRE", label = "x")
+  v <- tidyscheme() |> add_scheme("CMV-EGFP-WPRE", label = "x")
   pdf(NULL)
   on.exit(dev.off(), add = TRUE)
   expect_invisible(print(v))
@@ -47,7 +47,7 @@ test_that("vectors print and save at their size", {
 
 test_that("vectors work in tidylayouts", {
   skip_if_not_installed("tidylayouts")
-  v <- tidyscheme("CMV-EGFP-WPRE") |> add_scheme("CAG-EGFP")
+  v <- tidyscheme() |> add_scheme("CMV-EGFP-WPRE") |> add_scheme("CAG-EGFP")
   gt <- tidylayouts::as_layout_gtable(v)
   expect_s3_class(gt, "gtable")
   layout <- tidylayouts::new_row(v, v)
@@ -57,7 +57,7 @@ test_that("vectors work in tidylayouts", {
 })
 
 test_that("the backbone is dark grey", {
-  gt <- tidyschemes:::scheme_gtable(tidyscheme("A-B"))
+  gt <- tidyschemes:::scheme_gtable(tidyscheme() |> add_scheme("A-B"))
   backbone <- gt$grobs[[which(gt$layout$name == "panel-1")]]$children[[1]]
   expect_equal(backbone$gp$col, "grey30")
 })

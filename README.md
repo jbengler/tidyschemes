@@ -13,10 +13,10 @@ tidyschemes draws linear schemes for publication figures: genetic
 constructs (plasmids, viral vectors, transgenes) and protein domains. It
 is a sibling of [tidyplots](https://github.com/jbengler/tidyplots),
 [tidymontage](https://github.com/jbengler/tidymontage) and
-[tidygels](https://github.com/jbengler/tidygels): a short string or a
-data frame goes in, colours and alignment are added with pipeable verbs,
-and a figure of exact physical size comes out, ready to be placed next
-to other panels with
+[tidygels](https://github.com/jbengler/tidygels): schemes go in as short
+strings or as a table, colours and alignment are added with pipeable
+verbs, and a figure of exact physical size comes out, ready to be placed
+next to other panels with
 [tidylayouts](https://github.com/jbengler/tidylayouts).
 
 ## Installation
@@ -31,15 +31,33 @@ pak::pak("jbengler/tidyschemes")
 
 tidyschemes is experimental: functions and arguments may still change.
 
+## Two ways in
+
+Build a figure **step by step**: start with an empty `tidyscheme()` and
+add schemes with `add_scheme()`. This suits exploring and drawing a few
+constructs by hand. Or start **from a table** with one row per element:
+`tidyscheme(data)`. This suits schemes that come with data, such as
+protein domains, or elements styled one by one.
+
+An empty figure shows a dashed placeholder line, where the first scheme
+will go:
+
+``` r
+library(tidyschemes)
+
+tidyscheme()
+```
+
+<img src="man/figures/README-empty.png" alt="" width="604" />
+
 ## A single scheme
 
 Write the elements of the construct as one string, separated by `-`.
 Each element becomes a box on a backbone line, as wide as its label.
 
 ``` r
-library(tidyschemes)
-
-tidyscheme("CMV-EGFP-P2A-mCherry-WPRE-bGH pA")
+tidyscheme() |>
+  add_scheme("CMV-EGFP-P2A-mCherry-WPRE-bGH pA")
 ```
 
 <img src="man/figures/README-single.png" alt="" width="525" />
@@ -51,7 +69,8 @@ it appears. Elements without a colour get one from a colour-blind
 friendly palette. Labels switch between black and white for contrast.
 
 ``` r
-tidyscheme("CMV-EGFP-P2A-mCherry-WPRE-bGH pA") |>
+tidyscheme() |>
+  add_scheme("CMV-EGFP-P2A-mCherry-WPRE-bGH pA") |>
   adjust_colors(c(CMV = "grey85", `bGH pA` = "grey85", WPRE = "grey40"))
 ```
 
@@ -59,14 +78,16 @@ tidyscheme("CMV-EGFP-P2A-mCherry-WPRE-bGH pA") |>
 
 ## Stacked and aligned schemes
 
-Add schemes with `add_scheme()`, label them, and line them up on a
+Add more schemes with `add_scheme()`, label them, and line them up on a
 shared element with `align_schemes()`. A scheme without that element
-stays at the left, with a warning. A leading `<` marks an element on the
-reverse strand.
+stays at the left, with a warning. A leading `>` or `<` gives an element
+a direction: its box becomes an arrow along the forward or reverse
+strand. Elements without a mark stay plain boxes.
 
 ``` r
-constructs <- tidyscheme("CMV-EGFP-WPRE", label = "pEGFP") |>
-  add_scheme("CAG-HA-EGFP-WPRE", label = "pHA-EGFP") |>
+constructs <- tidyscheme() |>
+  add_scheme("CMV->EGFP-WPRE", label = "pEGFP") |>
+  add_scheme("CAG-HA->EGFP-WPRE", label = "pHA-EGFP") |>
   add_scheme("hSyn-<mCherry-<EGFP-WPRE", label = "pDIO") |>
   adjust_colors(c(
     CMV = "grey85", CAG = "grey85", hSyn = "grey85", WPRE = "grey40",
@@ -77,7 +98,7 @@ constructs <- tidyscheme("CMV-EGFP-WPRE", label = "pEGFP") |>
 constructs
 ```
 
-<img src="man/figures/README-stacked.png" alt="" width="479" />
+<img src="man/figures/README-stacked.png" alt="" width="503" />
 
 ## Recombination and restriction sites
 
@@ -89,7 +110,8 @@ of their own. `site_names()` lists the names that are recognised;
 labels off.
 
 ``` r
-tidyscheme("CAG-loxP-STOP-loxP-EGFP-WPRE", label = "LSL") |>
+tidyscheme() |>
+  add_scheme("CAG-loxP-STOP-loxP-EGFP-WPRE", label = "LSL") |>
   add_scheme("EF1a-lox2272-loxP-<mCherry-lox2272-loxP-WPRE", label = "DIO") |>
   add_scheme("EcoRI-CMV-BamHI-EGFP-NotI", label = "cloning") |>
   adjust_colors(c(
@@ -98,7 +120,7 @@ tidyscheme("CAG-loxP-STOP-loxP-EGFP-WPRE", label = "LSL") |>
   ))
 ```
 
-<img src="man/figures/README-sites.png" alt="" width="545" />
+<img src="man/figures/README-sites.png" alt="" width="557" />
 
 ## Breaks
 
@@ -106,35 +128,66 @@ The element `//` breaks the backbone, to leave out a part that is not of
 interest.
 
 ``` r
-tidyscheme("CMV-EGFP-//-WPRE-bGH pA")
+tidyscheme() |>
+  add_scheme("CMV-EGFP-//-WPRE-bGH pA")
 ```
 
-<img src="man/figures/README-breaks.png" alt="" width="393" />
+<img src="man/figures/README-breaks.png" alt="" width="381" />
+
+## From a table
+
+A table has one row per element. The `scheme` column groups rows into
+schemes and labels them; `fill`, `shape` and `label` columns style
+single elements, and other columns are ignored. `scheme_table()` turns
+strings into such a table, ready for your own columns:
+
+``` r
+tbl <- scheme_table(WT = "CMV-EGFP-WPRE", mutant = "CMV-EGFP-WPRE")
+tbl$fill <- NA
+tbl$label <- NA
+mutated <- tbl$scheme == "mutant" & tbl$element == "EGFP"
+tbl$fill[mutated] <- "#D55E00"
+tbl$label[mutated] <- "EGFP Y66H"
+tbl
+#> # A tibble: 6 × 5
+#>   scheme element strand fill    label    
+#>   <chr>  <chr>   <chr>  <chr>   <chr>    
+#> 1 WT     CMV     <NA>   <NA>    <NA>     
+#> 2 WT     EGFP    <NA>   <NA>    <NA>     
+#> 3 WT     WPRE    <NA>   <NA>    <NA>     
+#> 4 mutant CMV     <NA>   <NA>    <NA>     
+#> 5 mutant EGFP    <NA>   #D55E00 EGFP Y66H
+#> 6 mutant WPRE    <NA>   <NA>    <NA>
+
+tidyscheme(tbl) |>
+  align_schemes("EGFP")
+```
+
+<img src="man/figures/README-table.png" alt="" width="387" />
+
+Verbs such as `adjust_colors()` apply on top of the table’s columns.
 
 ## Protein domains, to scale
 
-With a data frame of `element`, `start` and `end`, elements are placed
-at their positions and drawn to scale. All schemes share one scale,
-chosen so that the longest scheme is 80 mm wide (set it with
-`adjust_size(width = )`). Labels that don’t fit into their box go above
-it, single positions such as modified residues become sites, and a `//`
-row hides a stretch of positions behind a break.
+With `start` and `end` columns, elements are placed at their positions
+and drawn to scale; a `length` column sets the length of each backbone.
+All schemes share one scale, chosen so that the longest scheme is 80 mm
+wide (set it with `adjust_size(width = )`). Labels that don’t fit into
+their box go above it, single positions such as modified residues become
+sites, and a `//` row hides a stretch of positions behind a break.
 
 ``` r
-abl1 <- data.frame(
-  element = c("Cap", "SH3", "SH2", "Kinase", "//", "DNA", "Actin"),
-  start = c(1, 84, 150, 261, 560, 869, 1027),
-  end = c(83, 145, 240, 512, 860, 968, 1130)
-)
-variant <- data.frame(
-  element = c("SH3", "SH2", "Kinase", "Y412"),
-  start = c(84, 150, 261, 412),
-  end = c(145, 240, 512, NA)
+domains <- data.frame(
+  scheme = c(rep("ABL1", 7), rep("variant", 4)),
+  element = c("Cap", "SH3", "SH2", "Kinase", "//", "DNA", "Actin",
+              "SH3", "SH2", "Kinase", "Y412"),
+  start = c(1, 84, 150, 261, 560, 869, 1027, 84, 150, 261, 412),
+  end = c(83, 145, 240, 512, 860, 968, 1130, 145, 240, 512, NA),
+  shape = c(rep(NA, 10), "tick"),
+  length = c(rep(1130, 7), rep(600, 4))
 )
 
-tidyscheme(abl1, label = "ABL1", length = 1130) |>
-  add_scheme(variant, label = "variant", length = 600) |>
-  adjust_shapes(c(Y412 = "tick")) |>
+tidyscheme(domains) |>
   adjust_colors(c(
     Cap = "grey85", DNA = "grey60", Actin = "grey60",
     SH3 = "#E69F00", SH2 = "#009E73", Kinase = "#0072B2"
@@ -149,22 +202,22 @@ tidyscheme(abl1, label = "ABL1", length = 1130) |>
 
 ``` r
 get_elements(constructs)
-#> # A tibble: 11 × 16
-#>    scheme scheme_label position element strand start   end shape fill    stroke 
-#>     <int> <chr>           <int> <chr>   <chr>  <dbl> <dbl> <chr> <chr>   <chr>  
-#>  1      1 pEGFP               1 CMV     +         NA    NA box   grey85  #828282
-#>  2      1 pEGFP               2 EGFP    +         NA    NA box   #009E73 #005F45
-#>  3      1 pEGFP               3 WPRE    +         NA    NA box   grey40  #3D3D3D
-#>  4      2 pHA-EGFP            1 CAG     +         NA    NA box   grey85  #828282
-#>  5      2 pHA-EGFP            2 HA      +         NA    NA box   #0072B2 #00446B
-#>  6      2 pHA-EGFP            3 EGFP    +         NA    NA box   #009E73 #005F45
-#>  7      2 pHA-EGFP            4 WPRE    +         NA    NA box   grey40  #3D3D3D
-#>  8      3 pDIO                1 hSyn    +         NA    NA box   grey85  #828282
-#>  9      3 pDIO                2 mCherry -         NA    NA box   #D55E00 #803800
-#> 10      3 pDIO                3 EGFP    -         NA    NA box   #009E73 #005F45
-#> 11      3 pDIO                4 WPRE    +         NA    NA box   grey40  #3D3D3D
-#> # ℹ 6 more variables: text_color <chr>, label_above <lgl>, xmin <dbl>,
-#> #   xmax <dbl>, width <dbl>, label_width <dbl>
+#> # A tibble: 11 × 18
+#>    scheme scheme_label position element label   strand start   end shape fill   
+#>     <int> <chr>           <int> <chr>   <chr>   <chr>  <dbl> <dbl> <chr> <chr>  
+#>  1      1 pEGFP               1 CMV     CMV     <NA>      NA    NA box   grey85 
+#>  2      1 pEGFP               2 EGFP    EGFP    +         NA    NA box   #009E73
+#>  3      1 pEGFP               3 WPRE    WPRE    <NA>      NA    NA box   grey40 
+#>  4      2 pHA-EGFP            1 CAG     CAG     <NA>      NA    NA box   grey85 
+#>  5      2 pHA-EGFP            2 HA      HA      <NA>      NA    NA box   #0072B2
+#>  6      2 pHA-EGFP            3 EGFP    EGFP    +         NA    NA box   #009E73
+#>  7      2 pHA-EGFP            4 WPRE    WPRE    <NA>      NA    NA box   grey40 
+#>  8      3 pDIO                1 hSyn    hSyn    <NA>      NA    NA box   grey85 
+#>  9      3 pDIO                2 mCherry mCherry -         NA    NA box   #D55E00
+#> 10      3 pDIO                3 EGFP    EGFP    -         NA    NA box   #009E73
+#> 11      3 pDIO                4 WPRE    WPRE    <NA>      NA    NA box   grey40 
+#> # ℹ 8 more variables: stroke <chr>, text_color <chr>, label_above <lgl>,
+#> #   xmin <dbl>, xmax <dbl>, width <dbl>, tip <dbl>, label_width <dbl>
 ```
 
 ## Size
@@ -175,7 +228,8 @@ for all schemes of a session with `tidyschemes_options()`. Box outlines
 are a darker shade of the fill.
 
 ``` r
-tidyscheme("CMV-EGFP-WPRE") |>
+tidyscheme() |>
+  add_scheme("CMV-EGFP-WPRE") |>
   adjust_size(fontsize = 9, box_height = 6, spacing = 3, radius = 3)
 ```
 

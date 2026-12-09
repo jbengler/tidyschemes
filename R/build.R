@@ -10,11 +10,14 @@
 #'   * `scheme`: number of the scheme, from the top.
 #'   * `scheme_label`: label of the scheme, or `NA`.
 #'   * `position`: position of the element in its scheme, from the left
-#'     (from the top for data frames).
-#'   * `element`: name of the element, also its label.
-#'   * `strand`: `"+"` for the forward strand, `"-"` for the reverse strand.
-#'   * `start`, `end`: positions of the element, for schemes from data
-#'     frames; `NA` for schemes from strings.
+#'     (row order for schemes drawn to scale).
+#'   * `element`: name of the element.
+#'   * `label`: text drawn for the element: the `label` column of a table,
+#'     else the name. Empty for breaks.
+#'   * `strand`: `"+"` for the forward strand, `"-"` for the reverse strand,
+#'     `NA` for elements without a direction.
+#'   * `start`, `end`: positions of the element, for schemes drawn to
+#'     scale; `NA` otherwise.
 #'   * `shape`: `"box"`, `"triangle"`, `"tick"` or `"break"`, see
 #'     [adjust_shapes()].
 #'   * `fill`, `stroke`, `text_color`: colours of the shape, its outline (a
@@ -23,23 +26,40 @@
 #'   * `label_above`: whether the label is drawn above the backbone, as for
 #'     sites and boxes too narrow for their label.
 #'   * `xmin`, `xmax`, `width`: horizontal extent of the shape in mm, from
-#'     the left edge of the drawing area. Ticks have no width.
+#'     the left edge of the drawing area, tips of arrows included. Ticks
+#'     have no width.
+#'   * `tip`: length of the tip of an arrow in mm; `0` for other shapes.
 #'   * `label_width`: width of the label in mm.
 #'
-#'   For schemes from data frames, the attribute `"mm_per_unit"` gives the
+#'   For schemes drawn to scale, the attribute `"mm_per_unit"` gives the
 #'   scale: mm per position.
 #' @examples
-#' tidyscheme("CMV-EGFP-WPRE") |>
+#' tidyscheme() |>
+#'   add_scheme("CMV-EGFP-WPRE") |>
 #'   add_scheme("CAG-HA-EGFP-WPRE") |>
 #'   align_schemes("EGFP") |>
 #'   get_elements()
 #' @export
 get_elements <- function(figure) {
   check_tidyscheme(figure)
+  if (n_schemes(figure) == 0) {
+    return(empty_elements())
+  }
   lay <- scheme_layout(figure)
   out <- lay$elements
   if (figure$mode == "scaled") attr(out, "mm_per_unit") <- lay$scale
   out
+}
+
+empty_elements <- function() {
+  tibble::tibble(
+    scheme = integer(), scheme_label = character(), position = integer(),
+    element = character(), label = character(), strand = character(),
+    start = numeric(), end = numeric(), shape = character(), fill = character(),
+    stroke = character(), text_color = character(), label_above = logical(),
+    xmin = numeric(), xmax = numeric(), width = numeric(), tip = numeric(),
+    label_width = numeric()
+  )
 }
 
 # Positions and colours of all elements, plus the backbone lines, the
@@ -55,20 +75,26 @@ scheme_layout <- function(figure, call = rlang::caller_env()) {
       scheme_label = s$label %||% NA_character_,
       position = seq_len(nrow(e)),
       element = e$element,
+      label = ifelse(is.na(e$label), e$element, e$label),
       strand = e$strand,
       start = e$start,
-      end = e$end
+      end = e$end,
+      fill_col = e$fill,
+      shape_col = e$shape
     )
   })
   elements <- do.call(rbind, elements)
   elements$shape <- element_shapes(figure, elements)
   is_break <- elements$shape == "break"
 
-  labels <- unique(elements$element)
+  elements$label[is_break] <- ""
+  labels <- unique(elements$label)
   text_w <- stats_setnames(text_mm(labels, st$fontsize), labels)
-  elements$label_width <- ifelse(is_break, 0, unname(text_w[elements$element]))
+  elements$label_width <- ifelse(is_break, 0, unname(text_w[elements$label]))
   sz <- site_sizes(st)
 
+  # boxes with a strand are arrows, unless arrows are off
+  arrow <- st$arrows & elements$shape == "box" & !is.na(elements$strand)
   scale <- NA_real_
   x0 <- numeric(nrow(elements))
   if (scaled) {
@@ -76,13 +102,18 @@ scheme_layout <- function(figure, call = rlang::caller_env()) {
     pos <- scaled_positions(figure, elements, scale, st, sz)
     x0 <- pos$x0
     elements$width <- pos$width
+    # positions are fixed: the tip comes out of the box, at most half of it
+    elements$tip <- ifelse(arrow, pmin(st$tip, elements$width / 2), 0)
     elements$label_above <- (st$site_labels & elements$shape %in% c("triangle", "tick")) |
-      (elements$shape == "box" & elements$label_width + 2 * min(st$padding, 0.6) > elements$width)
+      (elements$shape == "box" &
+        elements$label_width + 2 * min(st$padding, 0.6) > elements$width - elements$tip)
     extend <- 0
   } else {
+    # the tip is added to the box, so the label keeps its padding
+    elements$tip <- ifelse(arrow, st$tip, 0)
     elements$width <- switch_shape(
       elements$shape,
-      box = pmax(elements$label_width + 2 * st$padding, st$min_width),
+      box = pmax(elements$label_width + 2 * st$padding, st$min_width) + elements$tip,
       triangle = sz$triangle_width,
       tick = 0,
       `break` = st$break_width
@@ -145,8 +176,8 @@ scheme_layout <- function(figure, call = rlang::caller_env()) {
   if (scaled) warn_label_overlap(figure, elements, call = call)
 
   elements <- elements[c(
-    "scheme", "scheme_label", "position", "element", "strand", "start", "end", "shape",
-    "fill", "stroke", "text_color", "label_above", "xmin", "xmax", "width", "label_width"
+    "scheme", "scheme_label", "position", "element", "label", "strand", "start", "end", "shape",
+    "fill", "stroke", "text_color", "label_above", "xmin", "xmax", "width", "tip", "label_width"
   )]
   list(elements = elements, lines = lines, width = width, style = st, sizes = sz, scale = scale)
 }
@@ -168,7 +199,7 @@ switch_shape <- function(shape, ...) {
   out
 }
 
-# Schemes from strings ---------------------------------------------------------------
+# Schemes not drawn to scale ---------------------------------------------------------------
 #
 # Left edges of the elements of one scheme, starting at 0. Neighbours are
 # `spacing` apart; a tick takes no width and has `spacing` on each side, and
@@ -199,7 +230,7 @@ scheme_x0 <- function(e, st) {
   x0
 }
 
-# Schemes from data frames -----------------------------------------------------------
+# Schemes drawn to scale -----------------------------------------------------------
 #
 # Positions map to mm in a continuous coordinate from 0 to `length`: element
 # `start`..`end` covers start - 1 to end. Breaks hide their positions and

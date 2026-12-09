@@ -32,6 +32,7 @@ Colours add up: later calls change only the elements they name. To colour
 an element differently in some schemes, give \code{scheme}.
 }
 \examples{
-tidyscheme("CMV-EGFP-P2A-mCherry-WPRE") |>
+tidyscheme() |>
+  add_scheme("CMV-EGFP-P2A-mCherry-WPRE") |>
   adjust_colors(c(CMV = "grey80", EGFP = "#009E73", mCherry = "#D55E00"))
 }

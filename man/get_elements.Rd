@@ -15,11 +15,14 @@ A tibble with one row per element and the columns:
 \item \code{scheme}: number of the scheme, from the top.
 \item \code{scheme_label}: label of the scheme, or \code{NA}.
 \item \code{position}: position of the element in its scheme, from the left
-(from the top for data frames).
-\item \code{element}: name of the element, also its label.
-\item \code{strand}: \code{"+"} for the forward strand, \code{"-"} for the reverse strand.
-\item \code{start}, \code{end}: positions of the element, for schemes from data
-frames; \code{NA} for schemes from strings.
+(row order for schemes drawn to scale).
+\item \code{element}: name of the element.
+\item \code{label}: text drawn for the element: the \code{label} column of a table,
+else the name. Empty for breaks.
+\item \code{strand}: \code{"+"} for the forward strand, \code{"-"} for the reverse strand,
+\code{NA} for elements without a direction.
+\item \code{start}, \code{end}: positions of the element, for schemes drawn to
+scale; \code{NA} otherwise.
 \item \code{shape}: \code{"box"}, \code{"triangle"}, \code{"tick"} or \code{"break"}, see
 \code{\link[=adjust_shapes]{adjust_shapes()}}.
 \item \code{fill}, \code{stroke}, \code{text_color}: colours of the shape, its outline (a
@@ -28,11 +31,13 @@ its label. Ticks and breaks have no fill.
 \item \code{label_above}: whether the label is drawn above the backbone, as for
 sites and boxes too narrow for their label.
 \item \code{xmin}, \code{xmax}, \code{width}: horizontal extent of the shape in mm, from
-the left edge of the drawing area. Ticks have no width.
+the left edge of the drawing area, tips of arrows included. Ticks
+have no width.
+\item \code{tip}: length of the tip of an arrow in mm; \code{0} for other shapes.
 \item \code{label_width}: width of the label in mm.
 }
 
-For schemes from data frames, the attribute \code{"mm_per_unit"} gives the
+For schemes drawn to scale, the attribute \code{"mm_per_unit"} gives the
 scale: mm per position.
 }
 \description{
@@ -41,7 +46,8 @@ they are drawn. Useful to check colours and alignment, or to draw the
 schemes with other tools.
 }
 \examples{
-tidyscheme("CMV-EGFP-WPRE") |>
+tidyscheme() |>
+  add_scheme("CMV-EGFP-WPRE") |>
   add_scheme("CAG-HA-EGFP-WPRE") |>
   align_schemes("EGFP") |>
   get_elements()
