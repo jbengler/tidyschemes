@@ -1,4 +1,33 @@
-url: ~
+url: https://jbengler.github.io/tidyschemes/
 template:
   bootstrap: 5
 
+authors:
+  Jan Broder Engler:
+    href: https://github.com/jbengler
+
+figures:
+  dpi: 200
+
+reference:
+- title: Create
+  desc: >
+    Start a figure: empty, to add schemes step by step, or from a table with
+    one row per element.
+- contents:
+  - tidyscheme
+  - add_scheme
+  - scheme_table
+- title: Adjust
+- contents:
+  - starts_with("adjust_")
+  - align_schemes
+  - tidyschemes_options
+- title: Save and inspect
+- contents:
+  - save_scheme
+  - get_elements
+- title: Helpers
+- contents:
+  - site_names
+  - is_tidyscheme

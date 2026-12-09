@@ -1,14 +1,13 @@
-# tidyschemes (development version)
+# tidyschemes 0.0.0.9000
 
 * First version, for genetic constructs and protein domains.
-* Two ways to build a figure:
-  * Step by step: `tidyscheme()` starts an empty figure, drawn as a dashed
-    placeholder line, and `add_scheme()` adds schemes one at a time from
-    strings such as `"CMV-EGFP-WPRE"` or small data frames.
-  * From a table: `tidyscheme(data)` takes one row per element, with a
-    `scheme` column that groups and labels the schemes, and optional
-    `fill`, `shape`, `label` and `length` columns. Other columns are
-    ignored. `scheme_table()` turns strings into such a table.
+* Step by step: `tidyscheme()` starts an empty figure, drawn as a dashed
+  placeholder line, and `add_scheme()` adds schemes one at a time from
+  strings such as `"CMV-EGFP-WPRE"` or small data frames.
+* From a table: `tidyscheme(data)` takes one row per element, with a
+  `scheme` column that groups and labels the schemes, and optional `fill`,
+  `shape`, `label` and `length` columns. Other columns are ignored.
+  `scheme_table()` turns strings into such a table.
 * Schemes without positions: elements follow each other, boxes are as wide
   as their labels.
 * Schemes with `start` and `end` positions: drawn to a scale shared by all

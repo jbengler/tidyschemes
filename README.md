@@ -5,6 +5,7 @@
 
 <!-- badges: start -->
 
+[![R-CMD-check](https://github.com/jbengler/tidyschemes/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jbengler/tidyschemes/actions/workflows/R-CMD-check.yaml)
 [![Lifecycle:
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
@@ -149,7 +150,7 @@ mutated <- tbl$scheme == "mutant" & tbl$element == "EGFP"
 tbl$fill[mutated] <- "#D55E00"
 tbl$label[mutated] <- "EGFP Y66H"
 tbl
-#> # A tibble: 6 × 5
+#> # A tibble: 6 x 5
 #>   scheme element strand fill    label    
 #>   <chr>  <chr>   <chr>  <chr>   <chr>    
 #> 1 WT     CMV     <NA>   <NA>    <NA>     
@@ -202,7 +203,7 @@ tidyscheme(domains) |>
 
 ``` r
 get_elements(constructs)
-#> # A tibble: 11 × 18
+#> # A tibble: 11 x 18
 #>    scheme scheme_label position element label   strand start   end shape fill   
 #>     <int> <chr>           <int> <chr>   <chr>   <chr>  <dbl> <dbl> <chr> <chr>  
 #>  1      1 pEGFP               1 CMV     CMV     <NA>      NA    NA box   grey85 
@@ -216,7 +217,7 @@ get_elements(constructs)
 #>  9      3 pDIO                2 mCherry mCherry -         NA    NA box   #D55E00
 #> 10      3 pDIO                3 EGFP    EGFP    -         NA    NA box   #009E73
 #> 11      3 pDIO                4 WPRE    WPRE    <NA>      NA    NA box   grey40 
-#> # ℹ 8 more variables: stroke <chr>, text_color <chr>, label_above <lgl>,
+#> # i 8 more variables: stroke <chr>, text_color <chr>, label_above <lgl>,
 #> #   xmin <dbl>, xmax <dbl>, width <dbl>, tip <dbl>, label_width <dbl>
 ```
 
