@@ -10,7 +10,7 @@ save_scheme(figure, filename, dpi = 300)
 \item{figure}{A \code{\link[=tidyscheme]{tidyscheme()}}.}
 
 \item{filename}{File name; the extension sets the format: pdf, svg, png,
-tiff or jpg.}
+tiff or jpg. SVG files are written with 'svglite' if it is installed.}
 
 \item{dpi}{Resolution of bitmap formats.}
 }

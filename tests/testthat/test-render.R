@@ -32,12 +32,13 @@ test_that("without labels the label column has no width", {
   expect_equal(as.numeric(gt$widths)[1], 0)
 })
 
-test_that("vectors print and save at their size", {
+test_that("schemes print and save at their size", {
   v <- tidyscheme() |> add_scheme("CMV-EGFP-WPRE", label = "x")
   pdf(NULL)
   on.exit(dev.off(), add = TRUE)
   expect_invisible(print(v))
-  for (ext in c("pdf", "png", "svg")) {
+  svg_ok <- requireNamespace("svglite", quietly = TRUE) || capabilities("cairo")
+  for (ext in c("pdf", "png", if (svg_ok) "svg")) {
     f <- withr::local_tempfile(fileext = paste0(".", ext))
     save_scheme(v, f)
     expect_true(file.exists(f))
@@ -45,7 +46,7 @@ test_that("vectors print and save at their size", {
   expect_error(save_scheme(v, withr::local_tempfile(fileext = ".doc")), "Can't save")
 })
 
-test_that("vectors work in tidylayouts", {
+test_that("schemes work in tidylayouts", {
   skip_if_not_installed("tidylayouts")
   v <- tidyscheme() |> add_scheme("CMV-EGFP-WPRE") |> add_scheme("CAG-EGFP")
   gt <- tidylayouts::as_layout_gtable(v)

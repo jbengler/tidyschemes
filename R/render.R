@@ -254,7 +254,7 @@ gtable_size <- function(gt) {
 #'
 #' @param figure A [tidyscheme()].
 #' @param filename File name; the extension sets the format: pdf, svg, png,
-#'   tiff or jpg.
+#'   tiff or jpg. SVG files are written with 'svglite' if it is installed.
 #' @param dpi Resolution of bitmap formats.
 #'
 #' @returns The figure, invisibly.
@@ -283,7 +283,7 @@ save_gtable <- function(gt, filename, dpi, call = rlang::caller_env()) {
   ext <- tolower(tools::file_ext(filename))
   open <- switch(ext,
     pdf = function() grDevices::pdf(filename, width = size[1], height = size[2], useDingbats = FALSE),
-    svg = function() grDevices::svg(filename, width = size[1], height = size[2]),
+    svg = svg_device(filename, size, call),
     png = bitmap_device("png", filename, size, dpi),
     tif = ,
     tiff = bitmap_device("tiff", filename, size, dpi),
@@ -291,11 +291,33 @@ save_gtable <- function(gt, filename, dpi, call = rlang::caller_env()) {
     jpeg = bitmap_device("jpeg", filename, size, dpi),
     cli::cli_abort("Can't save as {.val {ext}}: use pdf, png, tiff, jpg or svg.", call = call)
   )
+  before <- grDevices::dev.cur()
   open()
-  on.exit(grDevices::dev.off())
+  dev <- grDevices::dev.cur()
+  if (dev == before || dev == 1) {
+    cli::cli_abort("Can't open a {.val {ext}} device to save {.file {filename}}.", call = call)
+  }
+  on.exit(grDevices::dev.off(dev))
   grid::grid.newpage()
   grid::grid.draw(gt)
   invisible()
+}
+
+# SVG: svglite if installed, else R's own svg(), which needs cairo. Without
+# cairo, svg() only warns and opens no device.
+svg_device <- function(filename, size, call) {
+  function() {
+    if (requireNamespace("svglite", quietly = TRUE)) {
+      svglite::svglite(filename, width = size[1], height = size[2])
+    } else if (capabilities("cairo")) {
+      grDevices::svg(filename, width = size[1], height = size[2])
+    } else {
+      cli::cli_abort(c(
+        "Can't save as svg: this R has no cairo support.",
+        "i" = "Install {.pkg svglite} to save svg files."
+      ), call = call)
+    }
+  }
 }
 
 bitmap_device <- function(type, filename, size, dpi) {
