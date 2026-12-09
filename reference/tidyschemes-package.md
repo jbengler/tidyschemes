@@ -1,4 +1,4 @@
-# tidyschemes: Schemes of Genetic Constructs and Protein Domains for Publications
+# tidyschemes: Tidy Schemes of Constructs and Proteins for Scientific Papers
 
 Draws linear schemes for publication figures: genetic constructs, such
 as plasmids, viral vectors and transgenes, from short strings like
@@ -14,6 +14,8 @@ with 'tidylayouts' to build multi-panel figures.
 Useful links:
 
 - <https://github.com/jbengler/tidyschemes>
+
+- <https://jbengler.github.io/tidyschemes/>
 
 - Report bugs at <https://github.com/jbengler/tidyschemes/issues>
 

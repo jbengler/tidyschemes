@@ -19,6 +19,7 @@ save_scheme(figure, filename, dpi = 300)
 - filename:
 
   File name; the extension sets the format: pdf, svg, png, tiff or jpg.
+  SVG files are written with 'svglite' if it is installed.
 
 - dpi:
 
