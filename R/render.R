@@ -257,7 +257,8 @@ gtable_size <- function(gt) {
 #'   tiff or jpg. SVG files are written with 'svglite' if it is installed.
 #' @param dpi Resolution of bitmap formats.
 #'
-#' @returns The figure, invisibly.
+#' @returns The figure, visibly, so a pipe that ends in `save_scheme()` also
+#'   draws it.
 #' @examples
 #' file <- tempfile(fileext = ".pdf")
 #' tidyscheme() |>
@@ -272,7 +273,7 @@ save_scheme <- function(figure, filename, dpi = 300) {
     ))
   }
   save_gtable(scheme_gtable(figure), filename, dpi)
-  invisible(figure)
+  figure
 }
 
 save_gtable <- function(gt, filename, dpi, call = rlang::caller_env()) {

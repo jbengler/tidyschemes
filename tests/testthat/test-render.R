@@ -40,7 +40,8 @@ test_that("schemes print and save at their size", {
   svg_ok <- requireNamespace("svglite", quietly = TRUE) || capabilities("cairo")
   for (ext in c("pdf", "png", if (svg_ok) "svg")) {
     f <- withr::local_tempfile(fileext = paste0(".", ext))
-    save_scheme(v, f)
+    # returned visibly, so a pipe ending in save_scheme() also draws it
+    expect_visible(save_scheme(v, f))
     expect_true(file.exists(f))
   }
   expect_error(save_scheme(v, withr::local_tempfile(fileext = ".doc")), "Can't save")

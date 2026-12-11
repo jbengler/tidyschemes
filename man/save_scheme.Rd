@@ -15,7 +15,8 @@ tiff or jpg. SVG files are written with 'svglite' if it is installed.}
 \item{dpi}{Resolution of bitmap formats.}
 }
 \value{
-The figure, invisibly.
+The figure, visibly, so a pipe that ends in \code{save_scheme()} also
+draws it.
 }
 \description{
 Saves the scheme at its exact physical size. To combine it with other
