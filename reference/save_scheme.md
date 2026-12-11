@@ -27,7 +27,8 @@ save_scheme(figure, filename, dpi = 300)
 
 ## Value
 
-The figure, invisibly.
+The figure, visibly, so a pipe that ends in `save_scheme()` also draws
+it.
 
 ## Examples
 
